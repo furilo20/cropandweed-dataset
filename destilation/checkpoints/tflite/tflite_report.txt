@@ -1,0 +1,33 @@
+==========================================================
+  TFLite Report — Student MobileNetV2 0.35
+==========================================================
+
+Modelo Keras:     575,849 params | 2.30 MB fp32
+
+Formato                 Tamanho   Accuracy teste
+--------------------------------------------------
+TFLite fp32              2.2 MB          54.33%
+TFLite int8            774.7 KB          54.59%
+
+Queda de accuracy fp32->int8: -0.27%
+Compressao int8 vs fp32:      2.8x
+
+--------------------------------------------------
+Flash total estimada em MCU (modelo int8 + TFLM runtime)
+
+  Modelo int8:             774.7 KB
+  Runtime TFLM (est.):     350.0 KB
+  TOTAL FLASH estimada:      1.1 MB
+
+RAM estimada para inferencia (128x128)
+  Buffer entrada:           48.0 KB
+  Ativacoes (est.):      ~300 KB
+  TOTAL RAM estimada:    ~350 KB
+
+MCUs recomendados:
+  ESP32-S3 (8MB PSRAM)     ← ideal
+  STM32H743 (2MB Flash, 1MB RAM)
+  RP2350 (com flash ext. 4MB)
+
+Entrada: 128x128x3 uint8
+Saida  : 9 classes — Maize, Sugar beet, Soy, Sunflower, Potato, Pea, Bean, Pumpkin, Weed

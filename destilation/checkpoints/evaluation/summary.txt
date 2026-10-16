@@ -1,0 +1,12 @@
+CropAndWeed — Destilacao de Conhecimento
+Variante: CropsOrWeed9 | Classes: 9
+
+Professor (MobileNetV2 1.0)  — 2,589,257 params
+  Accuracy : 0.5318
+  F1 macro : 0.1252
+
+Aluno (MobileNetV2 0.35)     — 575,849 params
+  Accuracy : 0.5433
+  F1 macro : 0.0835
+
+Compressao: 4.5x

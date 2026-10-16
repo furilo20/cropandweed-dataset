@@ -1,0 +1,34 @@
+==========================================================
+  TFLite Report — Student MobileNetV2 0.35
+==========================================================
+
+Modelo Keras:     423,018 params | 1.69 MB fp32
+
+Formato                 Tamanho   Accuracy teste   F1 macro
+------------------------------------------------------------
+TFLite fp32              1.6 MB          86.47%     0.7128
+TFLite int8            617.1 KB          84.78%     0.6424
+
+Queda de accuracy fp32->int8: +1.69%
+Compressao int8 vs fp32:      2.6x
+
+--------------------------------------------------
+Flash total estimada em MCU (modelo int8 + TFLM runtime)
+
+  Modelo int8:             617.1 KB
+  Runtime TFLM (est.):     350.0 KB
+  TOTAL FLASH estimada:    967.1 KB
+
+RAM para inferencia (96x96)
+  Buffer entrada:           27.0 KB
+  Tensor arena:          medir com interpreter.arena_used_bytes() no MCU
+                         (alocar na PSRAM da ESP32-CAM)
+
+Alvo: ESP32-CAM (AI-Thinker) — 4 MB flash, 4 MB PSRAM, 520 KB SRAM
+  Usar particao 'Huge APP' (3 MB) e TFLite Micro com ESP-NN.
+
+Quantizacao: 100% int8 (sem camadas em float).
+Ops para o MicroMutableOpResolver (7): ADD, CONV_2D, DEPTHWISE_CONV_2D, FULLY_CONNECTED, MEAN, MUL, QUANTIZE
+
+Entrada: 96x96x3 uint8 RGB 0-255 (sem normalizacao no MCU)
+Saida  : 10 classes — Maize, Sugar beet, Soy, Sunflower, Potato, Pea, Bean, Pumpkin, Weed, Soil
