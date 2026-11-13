@@ -40,7 +40,7 @@ from PIL import Image
 
 from config import (
     IMAGES_DIR, BBOXES_DIR, CROPS_DIR, CLASS_NAMES, NUM_CLASSES, SOIL_CLASS,
-    FALLBACK_LABEL_ID, CROP_CONTEXT, CROP_MIN_SIDE, CROP_SAVE_SIZE,
+    FALLBACK_LABEL_ID, CROP_CONTEXT, CROP_MIN_SIDE, CROP_SAVE_HW, CROP_ASPECT,
     USE_SOIL_CLASS, SOIL_PER_IMAGE, RANDOM_SEED,
 )
 from dataset import split_by_session
@@ -56,13 +56,15 @@ def _read_bboxes(csv_path: str) -> np.ndarray:
 
 
 def _square_box(cx: float, cy: float, side: int, img_w: int, img_h: int):
-    """Quadrado de lado `side` centrado em (cx, cy), deslocado para caber na imagem."""
-    side = min(side, img_w, img_h)
-    left = int(round(cx - side / 2))
-    top  = int(round(cy - side / 2))
-    left = max(0, min(left, img_w - side))
-    top  = max(0, min(top,  img_h - side))
-    return left, top, left + side, top + side
+    """Retângulo de altura `side` e largura side*CROP_ASPECT (quadrado no modelo 96x96),
+    centrado em (cx, cy) e deslocado para caber na imagem."""
+    h = min(side, img_h, int(img_w / CROP_ASPECT))
+    w = int(round(h * CROP_ASPECT))
+    left = int(round(cx - w / 2))
+    top  = int(round(cy - h / 2))
+    left = max(0, min(left, img_w - w))
+    top  = max(0, min(top,  img_h - h))
+    return left, top, left + w, top + h
 
 
 def _overlaps_any(box, bboxes: np.ndarray) -> bool:
@@ -75,7 +77,7 @@ def _overlaps_any(box, bboxes: np.ndarray) -> bool:
 
 
 def _save_crop(img: Image.Image, box, out_path: str) -> None:
-    crop = img.crop(box).resize((CROP_SAVE_SIZE, CROP_SAVE_SIZE), Image.BILINEAR)
+    crop = img.crop(box).resize((CROP_SAVE_HW[1], CROP_SAVE_HW[0]), Image.BILINEAR)
     crop.save(out_path, quality=95)
 
 
@@ -120,7 +122,7 @@ def main():
                 img = Image.open(img_path).convert("RGB")
             side = int(max(CROP_CONTEXT * max(r - l, b - t), CROP_MIN_SIDE))
             box = _square_box((l + r) / 2, (t + b) / 2, side, *img.size)
-            plant_sides.append(box[2] - box[0])
+            plant_sides.append(box[3] - box[1])   # altura
 
             rel = os.path.join(split, CLASS_NAMES[lid], f"{stem}_{j:03d}.jpg")
             _save_crop(img, box, os.path.join(CROPS_DIR, rel))
@@ -136,7 +138,8 @@ def main():
                 if made >= SOIL_PER_IMAGE:
                     break
                 side = rng.choice(plant_sides)
-                cx = rng.uniform(side / 2, img.size[0] - side / 2)
+                half_w = side * CROP_ASPECT / 2
+                cx = rng.uniform(half_w, img.size[0] - half_w)
                 cy = rng.uniform(side / 2, img.size[1] - side / 2)
                 box = _square_box(cx, cy, side, *img.size)
                 if _overlaps_any(box, bboxes):

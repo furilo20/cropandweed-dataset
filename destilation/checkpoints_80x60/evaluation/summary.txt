@@ -1,0 +1,49 @@
+CropAndWeed — Destilacao de Conhecimento (recortes 96x96)
+Variante: CropsOrWeed9 | Classes: 10 (Maize, Sugar beet, Soy, Sunflower, Potato, Pea, Bean, Pumpkin, Weed, Soil)
+Conjunto de TESTE: sessoes nunca vistas, distribuicao natural de classes
+
+Professor (MobileNetV2 1.0) — 2,589,514 params
+  Accuracy        : 0.7924
+  Acc. balanceada : 0.6196
+  F1 macro        : 0.5938
+
+              precision    recall  f1-score   support
+
+       Maize      0.619     0.748     0.678       635
+  Sugar beet      0.549     0.873     0.674      1328
+         Soy      0.842     0.376     0.520      1116
+   Sunflower      0.375     0.730     0.496       307
+      Potato      0.255     0.452     0.326        84
+         Pea      0.748     0.500     0.599       166
+        Bean      0.347     0.242     0.285       277
+     Pumpkin      0.630     0.453     0.527        75
+        Weed      0.914     0.851     0.881      7818
+        Soil      0.934     0.970     0.951      1129
+
+    accuracy                          0.792     12935
+   macro avg      0.621     0.620     0.594     12935
+weighted avg      0.825     0.792     0.794     12935
+
+Aluno (MobileNetV2 0.35) — 423,018 params
+  Accuracy        : 0.8128
+  Acc. balanceada : 0.6609
+  F1 macro        : 0.6303
+
+              precision    recall  f1-score   support
+
+       Maize      0.586     0.838     0.690       635
+  Sugar beet      0.604     0.895     0.722      1328
+         Soy      0.839     0.426     0.565      1116
+   Sunflower      0.540     0.570     0.555       307
+      Potato      0.479     0.405     0.439        84
+         Pea      0.714     0.693     0.703       166
+        Bean      0.359     0.238     0.286       277
+     Pumpkin      0.397     0.693     0.505        75
+        Weed      0.913     0.865     0.888      7818
+        Soil      0.918     0.986     0.950      1129
+
+    accuracy                          0.813     12935
+   macro avg      0.635     0.661     0.630     12935
+weighted avg      0.830     0.813     0.811     12935
+
+Compressao: 6.1x

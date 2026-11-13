@@ -269,6 +269,52 @@ deixa passar muita soja), **Potato** e **Pumpkin** (poucos exemplos de treino: 1
 Arquivos: `destilation/checkpoints_v2/evaluation/` (matrizes de confusão, gráfico comparativo,
 `summary.txt`) e `checkpoints_v2/tflite/tflite_report*.txt`.
 
+### 5.3 Ablação: aluno sem destilação
+
+Mesmo aluno, dados, sampling, augmentation, Adam (LR 2e-4), schedule e parada antecipada — só
+com a cross-entropy dos rótulos (`python distill_student.py --no-kd`, saída em
+`checkpoints_v2/student_nokd/`).
+
+- Melhor validação: F1 macro **0,597** na época 20 (com destilação: 0,632 na época 15). Parou por
+  early stopping na época 26. ~21 min/época na CPU (≈9 h no total).
+- O treino foi **interrompido uma vez** (PC desligado) após a época 10 e retomado com
+  `resume_nokd.cmd` (`--no-kd --resume`): pesos da melhor época (8), LR 5e-5 e contadores de
+  paciência restaurados; só o estado interno do Adam recomeçou zerado.
+
+| Teste | Accuracy | Acc. balanceada | F1 macro |
+|---|---:|---:|---:|
+| Aluno **com** destilação (fp32) | 0,865 | 0,730 | 0,713 |
+| Aluno **sem** destilação (fp32) | 0,859 | 0,726 | 0,686 |
+
+F1 por classe (com − sem): Potato **+0,214**, Pumpkin **+0,098**, Maize +0,023, Weed +0,008,
+Soil +0,003, Sugar beet / Sunflower / Pea ≈ 0, Bean −0,012, Soy **−0,063**.
+
+### 5.4 Intervalos de confiança (bootstrap por sessão)
+
+`destilation/bootstrap_ci.py` → `checkpoints_v2/evaluation/bootstrap_ci.txt`. Sorteia as 138
+sessões de teste com reposição (2.000 vezes), porque recortes da mesma sessão são correlacionados.
+O F1 macro de cada reamostragem usa só as classes presentes nela. Diferenças são **pareadas**
+(mesmas reamostragens); *p* = fração das reamostragens em que a diferença é ≤ 0.
+
+| Modelo | Accuracy (IC 95%) | F1 macro (IC 95%) |
+|---|---|---|
+| Professor | 0,880 [0,835; 0,918] | 0,744 [0,636; 0,789] |
+| Aluno destilado fp32 | 0,865 [0,808; 0,911] | 0,713 [0,602; 0,768] |
+| Aluno sem destilação fp32 | 0,859 [0,812; 0,898] | 0,686 [0,599; 0,736] |
+| Aluno misto (na placa) | 0,866 [0,810; 0,911] | 0,717 [0,605; 0,771] |
+| Aluno int8 puro | 0,848 [0,797; 0,890] | 0,642 [0,565; 0,690] |
+
+| Diferença pareada | Δ F1 macro (IC 95%) | p |
+|---|---|---|
+| Com − sem destilação | +0,027 [−0,015; +0,046] | 0,17 → **não significativa** |
+| Misto − int8 puro | +0,074 [+0,024; +0,096] | < 0,001 → significativa |
+| Professor − aluno | +0,032 [+0,009; +0,052] | 0,005 → significativa |
+
+**Leitura:** a quantização seletiva é o passo decisivo para a precisão na placa. A destilação
+ajuda (+0,027), sobretudo em Potato e Pumpkin, mas essas classes aparecem em só 3 e 2 sessões do
+teste (Pea 2, Bean 6), então o ganho não é estatisticamente confirmado. Os ICs largos (±0,08)
+vêm dessas classes raras.
+
 ---
 
 ## 6. Conversão para o microcontrolador (`convert_tflite.py`)
@@ -365,6 +411,8 @@ treinado com luz do dia.
    cores e ruído diferentes — **a precisão em campo precisa ser medida**.
 4. **Enquadramento:** o modelo espera uma planta no centro ocupando ~2/3 do quadro.
 5. **Classe "Weed" é "qualquer planta fora das 8 culturas"** — não identifica a espécie da erva.
+6. **Teste pequeno para classes raras:** Pumpkin e Pea em 2 das 138 sessões de teste, Potato em 3,
+   Bean em 6 — o F1 dessas classes (e o ganho da destilação) tem incerteza alta.
 
 ## 9. Próximos passos sugeridos
 
@@ -385,6 +433,8 @@ run_pipeline.cmd                           # professor -> aluno -> avaliação -
 #   run_pipeline.cmd --resume   retoma o fine-tuning do professor
 #   run_pipeline.cmd --student  professor pronto: começa pela destilação
 python -X utf8 convert_tflite.py --int8-puro   # opcional: variante 100% int8
+python -X utf8 distill_student.py --no-kd      # ablação sem destilação (--resume retoma)
+python -X utf8 bootstrap_ci.py                 # ICs por sessão + diferenças pareadas
 ```
 
 Firmware: abrir `firmware/project-crop-weed-classification` no VS Code → ✓ Build → → Upload →

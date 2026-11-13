@@ -15,11 +15,22 @@ import os
 # ──────────────────────────────────────────────
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # raiz do repo
 
+# Variante de entrada, escolhida pela variável de ambiente INPUT_VARIANT:
+#   "96"    (padrão) recortes quadrados, entrada 96x96 — modelo principal do artigo
+#   "80x60" recortes 4:3, entrada 80x60 (largura x altura), mesma resolução usada por
+#           Donskoy et al. (2025) na ESP32-CAM. Usa pastas próprias (data/crops_4x3,
+#           checkpoints_80x60) e nomes próprios no firmware: não sobrescreve o modelo 96x96.
+INPUT_VARIANT = os.environ.get("INPUT_VARIANT", "96")
+if INPUT_VARIANT not in ("96", "80x60"):
+    raise ValueError(f"INPUT_VARIANT inválido: {INPUT_VARIANT!r} (use '96' ou '80x60')")
+_V80 = INPUT_VARIANT == "80x60"
+MODEL_SUFFIX = "_80x60" if _V80 else ""   # sufixo dos arquivos do modelo no firmware
+
 IMAGES_DIR   = os.path.join(BASE_DIR, "data", "images")
 BBOXES_DIR   = os.path.join(BASE_DIR, "data", "bboxes", "CropsOrWeed9")
-CROPS_DIR    = os.path.join(BASE_DIR, "data", "crops")
+CROPS_DIR    = os.path.join(BASE_DIR, "data", "crops_4x3" if _V80 else "crops")
 # checkpoints_v2: não sobrescreve os resultados da versão antiga (imagem inteira 128x128)
-CHECKPOINTS  = os.path.join(BASE_DIR, "destilation", "checkpoints_v2")
+CHECKPOINTS  = os.path.join(BASE_DIR, "destilation", "checkpoints_80x60" if _V80 else "checkpoints_v2")
 TEACHER_CKPT = os.path.join(CHECKPOINTS, "teacher")
 STUDENT_CKPT = os.path.join(CHECKPOINTS, "student")
 EVAL_DIR     = os.path.join(CHECKPOINTS, "evaluation")
@@ -60,16 +71,18 @@ RANDOM_SEED = 42
 # ──────────────────────────────────────────────
 # Recortes
 # ──────────────────────────────────────────────
-CROP_CONTEXT   = 1.5   # lado do recorte = 1.5x o maior lado da bbox
-CROP_MIN_SIDE  = 64    # px na imagem original (plantas muito pequenas)
-CROP_SAVE_SIZE = 112   # salvo em disco; o treino faz random crop -> IMG_SIZE
+CROP_CONTEXT   = 1.5   # altura do recorte = 1.5x o maior lado da bbox
+CROP_MIN_SIDE  = 64    # altura mínima, px na imagem original (plantas muito pequenas)
+CROP_ASPECT    = 4 / 3 if _V80 else 1.0              # largura / altura do recorte
+CROP_SAVE_HW   = (84, 112) if _V80 else (112, 112)   # (altura, largura) salvo em disco;
+                                                     # o treino faz random crop -> IMG_SIZE
 
 # ──────────────────────────────────────────────
 # Pré-processamento de imagem
 # ──────────────────────────────────────────────
 # 96x96 cabe na RAM da ESP32-CAM. A entrada do modelo é RGB 0-255;
 # a normalização para [-1, 1] do MobileNetV2 fica DENTRO do modelo.
-IMG_SIZE   = (96, 96)
+IMG_SIZE   = (60, 80) if _V80 else (96, 96)   # (altura, largura)
 BATCH_SIZE = 64
 
 # Amostragem balanceada "suavizada" no treino: prob(classe) ∝ n_classe ** SAMPLING_POWER.

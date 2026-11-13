@@ -31,7 +31,8 @@ import random
 from sklearn.metrics import f1_score, classification_report
 
 from config import (
-    STUDENT_CKPT, TFLITE_DIR, FIRMWARE_DIR, NUM_CLASSES, CLASS_NAMES, IMG_SIZE, RANDOM_SEED
+    STUDENT_CKPT, TFLITE_DIR, FIRMWARE_DIR, NUM_CLASSES, CLASS_NAMES, IMG_SIZE, RANDOM_SEED,
+    MODEL_SUFFIX,
 )
 from dataset import build_datasets, load_crop_index, _load, _resize_eval
 
@@ -54,8 +55,8 @@ FLOAT_LAYERS = ["Conv1", "expanded_conv"]
 # Variante gerada. "--int8-puro" na linha de comando gera um modelo 100% int8
 # (FLOAT_LAYERS vazio) com nomes próprios, sem sobrescrever o modelo padrão:
 #   student_int8_puro.tflite / tflite_report_puro.txt / student_model_data_int8.cpp/.h
-VARIANT_SUFFIX = ""
-C_VAR_NAME     = "student_model_data"
+VARIANT_SUFFIX = MODEL_SUFFIX                        # "" no 96x96, "_80x60" na variante
+C_VAR_NAME     = "student_model_data" + MODEL_SUFFIX
 
 
 # ──────────────────────────────────────────────
@@ -369,6 +370,6 @@ if __name__ == "__main__":
         tf.config.experimental.set_memory_growth(gpu, True)
     if "--int8-puro" in sys.argv:
         FLOAT_LAYERS   = []
-        VARIANT_SUFFIX = "_puro"
-        C_VAR_NAME     = "student_model_data_int8"
+        VARIANT_SUFFIX = MODEL_SUFFIX + "_puro"
+        C_VAR_NAME     = "student_model_data_int8" + MODEL_SUFFIX
     main()

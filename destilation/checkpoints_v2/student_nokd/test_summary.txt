@@ -1,0 +1,21 @@
+Aluno SEM destilacao (ablação) — conjunto de TESTE
+  Accuracy        : 0.8592
+  Acc. balanceada : 0.7255
+  F1 macro        : 0.6860
+
+              precision    recall  f1-score   support
+
+       Maize      0.783     0.888     0.832       635
+  Sugar beet      0.778     0.877     0.824      1328
+         Soy      0.840     0.550     0.665      1116
+   Sunflower      0.667     0.697     0.682       307
+      Potato      0.412     0.393     0.402        84
+         Pea      0.696     0.801     0.745       166
+        Bean      0.361     0.357     0.359       277
+     Pumpkin      0.345     0.800     0.482        75
+        Weed      0.919     0.911     0.915      7818
+        Soil      0.926     0.981     0.953      1130
+
+    accuracy                          0.859     12936
+   macro avg      0.673     0.726     0.686     12936
+weighted avg      0.864     0.859     0.858     12936

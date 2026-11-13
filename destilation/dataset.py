@@ -22,8 +22,10 @@ import tensorflow as tf
 
 from config import (
     CROPS_DIR, CLASS_NAMES, NUM_CLASSES, IMG_SIZE, BATCH_SIZE,
-    TRAIN_RATIO, VAL_RATIO, RANDOM_SEED, SAMPLING_POWER, CROP_SAVE_SIZE,
+    TRAIN_RATIO, VAL_RATIO, RANDOM_SEED, SAMPLING_POWER, CROP_SAVE_HW,
 )
+
+_SQUARE = CROP_SAVE_HW[0] == CROP_SAVE_HW[1]
 
 
 # ──────────────────────────────────────────────────────────────
@@ -100,23 +102,29 @@ def load_crop_index() -> Dict[str, List[Tuple[str, int]]]:
 
 def _load(img_path, label):
     img = tf.io.decode_jpeg(tf.io.read_file(img_path), channels=3)
-    img = tf.ensure_shape(img, (CROP_SAVE_SIZE, CROP_SAVE_SIZE, 3))
+    img = tf.ensure_shape(img, (*CROP_SAVE_HW, 3))
     return img, tf.cast(label, tf.int32)
 
 
 def _augment(img, label):
     """
     Augmentation por imagem (vista de cima, então qualquer rotação/flip é válida):
-      - random crop 75-100% do lado (simula variação de altura da câmera)
-      - rotação 90° + flips
+      - random crop 75-100% do lado, mantendo a proporção (simula variação de
+        altura da câmera)
+      - quadrado: rotação 90° + flip; retângulo 4:3: flips horizontal e vertical
+        (equivalem às simetrias do retângulo; 90° trocaria largura e altura)
       - brilho / contraste / saturação / matiz (luz do campo, sensor OV2640)
     """
-    min_side = int(CROP_SAVE_SIZE * 0.75)
-    side = tf.random.uniform((), min_side, CROP_SAVE_SIZE + 1, dtype=tf.int32)
-    img = tf.image.random_crop(img, tf.stack([side, side, 3]))
+    H, W = CROP_SAVE_HW
+    h = tf.random.uniform((), int(H * 0.75), H + 1, dtype=tf.int32)
+    w = tf.minimum(W, tf.cast(tf.round(tf.cast(h, tf.float32) * (W / H)), tf.int32))
+    img = tf.image.random_crop(img, tf.stack([h, w, 3]))
     img = tf.image.resize(img, IMG_SIZE)                       # float32 0-255
 
-    img = tf.image.rot90(img, k=tf.random.uniform((), 0, 4, dtype=tf.int32))
+    if _SQUARE:
+        img = tf.image.rot90(img, k=tf.random.uniform((), 0, 4, dtype=tf.int32))
+    else:
+        img = tf.image.random_flip_up_down(img)
     img = tf.image.random_flip_left_right(img)
 
     img = img / 255.0

@@ -7,7 +7,7 @@
  *         gerado por destilation/convert_tflite.py)
  *
  * Fluxo de cada quadro:
- *   captura RGB565 320x240 -> recorte quadrado central -> 96x96 bilinear
+ *   captura RGB565 320x240 -> recorte central na proporção do modelo -> 96x96 ou 80x60 bilinear
  *   (mesma interpolação do tf.image.resize do treino) -> inferência -> top-3
  *
  * Saídas:
@@ -31,8 +31,14 @@
 // Variante do modelo, escolhida pelo ambiente do PlatformIO (platformio.ini):
 //   esp32cam      -> misto: 1º bloco em float, resto int8 (F1 macro 0.717 no teste)
 //   esp32cam_int8 -> 100% int8, mais rápido no MCU      (F1 macro 0.642 no teste)
+//   esp32cam_80x60 -> entrada 80x60 (quadro 4:3 inteiro), misto (F1 macro 0.640 no teste)
 // O array do modelo não usado é descartado pelo linker.
-#ifdef MODEL_INT8_PURO
+#if defined(MODEL_80X60)
+#include "student_model_data_80x60.h"
+#define MODEL_DATA     student_model_data_80x60
+#define MODEL_DATA_LEN student_model_data_80x60_len
+#define MODEL_VARIANT  "80x60 misto (comparacao Donskoy et al.)"
+#elif defined(MODEL_INT8_PURO)
 #include "student_model_data_int8.h"
 #define MODEL_DATA     student_model_data_int8
 #define MODEL_DATA_LEN student_model_data_int8_len
@@ -187,7 +193,7 @@ static void initCamera() {
   c.pin_reset    = RESET_GPIO_NUM;
   c.xclk_freq_hz = 20000000;
   c.pixel_format = PIXFORMAT_RGB565;   // sem JPEG: evita decodificar no MCU
-  c.frame_size   = FRAMESIZE_QVGA;     // 320x240 -> recorte 240x240 -> 96x96
+  c.frame_size   = FRAMESIZE_QVGA;     // 320x240 -> 240x240 -> 96x96, ou inteiro -> 80x60
   c.fb_count     = 2;                  // 2 buffers + GRAB_LATEST = quadro sempre atual
   c.fb_location  = CAMERA_FB_IN_PSRAM;
   c.grab_mode    = CAMERA_GRAB_LATEST;
@@ -201,7 +207,7 @@ static void initCamera() {
 }
 
 // ──────────────────────────────────────────────
-// Pré-processamento: RGB565 -> recorte central -> 96x96 RGB888 (bilinear)
+// Pré-processamento: RGB565 -> recorte central -> entrada do modelo RGB888 (bilinear)
 // ──────────────────────────────────────────────
 // O driver da câmera entrega RGB565 big-endian (byte alto primeiro),
 // igual ao conversor do próprio esp32-camera.
@@ -217,23 +223,28 @@ static inline void rgb565At(const uint8_t* buf, int width, int x, int y, float r
 
 static void preprocess(const camera_fb_t* fb, uint8_t* dst) {
   const int W = fb->width, H = fb->height;
-  const int side = min(W, H);
-  const int x0 = (W - side) / 2, y0 = (H - side) / 2;
-  const float scale = float(side) / kModelInputWidth;
+  // Maior retângulo central com a proporção da entrada do modelo:
+  // 96x96 -> quadrado 240x240; 80x60 (4:3) -> o quadro 320x240 inteiro.
+  int cropW = W, cropH = H;
+  if (W * kModelInputHeight > H * kModelInputWidth) cropW = H * kModelInputWidth / kModelInputHeight;
+  else                                              cropH = W * kModelInputHeight / kModelInputWidth;
+  const int x0 = (W - cropW) / 2, y0 = (H - cropH) / 2;
+  const float scaleX = float(cropW) / kModelInputWidth;
+  const float scaleY = float(cropH) / kModelInputHeight;
 
   for (int oy = 0; oy < kModelInputHeight; ++oy) {
     // half-pixel centers, como o tf.image.resize do TF2
-    float sy = (oy + 0.5f) * scale - 0.5f;
-    sy = constrain(sy, 0.0f, float(side - 1));
+    float sy = (oy + 0.5f) * scaleY - 0.5f;
+    sy = constrain(sy, 0.0f, float(cropH - 1));
     const int   iy0 = int(sy);
-    const int   iy1 = min(iy0 + 1, side - 1);
+    const int   iy1 = min(iy0 + 1, cropH - 1);
     const float fy  = sy - iy0;
 
     for (int ox = 0; ox < kModelInputWidth; ++ox) {
-      float sx = (ox + 0.5f) * scale - 0.5f;
-      sx = constrain(sx, 0.0f, float(side - 1));
+      float sx = (ox + 0.5f) * scaleX - 0.5f;
+      sx = constrain(sx, 0.0f, float(cropW - 1));
       const int   ix0 = int(sx);
-      const int   ix1 = min(ix0 + 1, side - 1);
+      const int   ix1 = min(ix0 + 1, cropW - 1);
       const float fx  = sx - ix0;
 
       float p00[3], p01[3], p10[3], p11[3];
@@ -289,7 +300,7 @@ static void initModel() {
   if (g_input->type != kTfLiteUInt8 || g_input->dims->size != 4 ||
       g_input->dims->data[1] != kModelInputHeight || g_input->dims->data[2] != kModelInputWidth ||
       g_input->dims->data[3] != 3) {
-    fatal("Entrada do modelo nao e uint8 1x96x96x3 (modelo e firmware dessincronizados?)");
+    fatal("Entrada do modelo diferente do header (modelo e firmware dessincronizados?)");
   }
   if (g_output->type != kTfLiteUInt8 || g_output->dims->data[1] != kModelNumClasses) {
     fatal("Saida do modelo inesperada (modelo e firmware dessincronizados?)");
