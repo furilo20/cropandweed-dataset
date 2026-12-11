@@ -1,0 +1,38 @@
+=== ESP32-CAM | classificador de culturas / ervas daninhas ===
+[modo] SEM WEB: Wi-Fi/BT desligados, sem JPEG, LED flash (GPIO4) em LOW
+[mem] inicio: heap interno livre 277 KB | PSRAM livre 4093 KB
+[cam] Camera OK (RGB565 320x240)
+[tflm] Modelo OK: 80x60 misto (comparacao Donskoy et al.) | 633456 bytes | 10 classes
+[tflm] Arena usada: 215 KB de 400 KB
+[mem] pronto: heap interno livre 237 KB | PSRAM livre 3393 KB
+
+Saida: top-3 classes | tempos de captura / pre-processamento / JPEG / inferencia / total
+[prof] tempo por tipo de operacao:
+[prof]   QUANTIZE             x3       9.6 ms    1.1%
+[prof]   MUL                  x1       8.5 ms    1.0%
+[prof]   ADD                  x11     30.2 ms    3.4%
+[prof]   DEQUANTIZE           x1      16.4 ms    1.9%
+[prof]   CONV_2D              x35    624.5 ms   70.9%
+[prof]   DEPTHWISE_CONV_2D    x17    177.6 ms   20.2%
+[prof]   MEAN                 x1      11.2 ms    1.3%
+[prof]   FULLY_CONNECTED      x1       1.9 ms    0.2%
+#1     Weed         87.8%  | Maize 5.4%, Sugar beet 4.0%  || cap   0 ms  pre  15 ms  jpg   0 ms  inf  880 ms  total  931 ms  t=1931 ms
+#2     Weed         91.3%  | Soil 5.1%, Sunflower 1.2%  || cap   0 ms  pre  15 ms  jpg   0 ms  inf  880 ms  total  895 ms  t=2895 ms
+#3     Weed         85.4%  | Soil 13.3%, Sugar beet 0.6%  || cap   0 ms  pre  15 ms  jpg   0 ms  inf  881 ms  total  897 ms  t=3897 ms
+#4     Soil         82.3%  | Weed 17.5%, Sugar beet 0.1%  || cap   0 ms  pre  15 ms  jpg   0 ms  inf  880 ms  total  896 ms  t=4896 ms
+#5     Weed         83.0%  | Soil 7.0%, Maize 4.6%  || cap   0 ms  pre  15 ms  jpg   0 ms  inf  880 ms  total  896 ms  t=5896 ms
+#6     Weed         85.3%  | Sunflower 6.5%, Maize 5.3%  || cap   0 ms  pre  15 ms  jpg   0 ms  inf  880 ms  total  895 ms  t=6895 ms
+#7     Weed         80.7%  | Maize 9.2%, Sunflower 6.8%  || cap   0 ms  pre  15 ms  jpg   0 ms  inf  880 ms  total  896 ms  t=7896 ms
+#8     Weed         78.7%  | Soil 12.3%, Maize 4.0%  || cap   0 ms  pre  15 ms  jpg   0 ms  inf  880 ms  total  895 ms  t=8895 ms
+#9     Weed         77.6%  | Soil 16.5%, Maize 2.6%  || cap   0 ms  pre  15 ms  jpg   0 ms  inf  881 ms  total  896 ms  t=9896 ms
+#10    Weed         71.6%  | Soil 20.8%, Maize 3.6%  || cap   0 ms  pre  15 ms  jpg   0 ms  inf  880 ms  total  896 ms  t=10896 ms
+#11    Weed         82.3%  | Soil 11.6%, Maize 2.5%  || cap   0 ms  pre  15 ms  jpg   0 ms  inf  880 ms  total  896 ms  t=11896 ms
+#12    Weed         67.0%  | Soil 26.5%, Maize 3.4%  || cap   0 ms  pre  15 ms  jpg   0 ms  inf  879 ms  total  895 ms  t=12895 ms
+#13    Weed         71.0%  | Soil 22.8%, Maize 2.9%  || cap   0 ms  pre  15 ms  jpg   0 ms  inf  881 ms  total  896 ms  t=13896 ms
+#14    Weed         73.4%  | Soil 21.3%, Maize 2.4%  || cap   0 ms  pre  15 ms  jpg   0 ms  inf  880 ms  total  896 ms  t=14896 ms
+#15    Weed         66.8%  | Soil 26.4%, Maize 3.7%  || cap   0 ms  pre  15 ms  jpg   0 ms  inf  880 ms  total  895 ms  t=15895 ms
+#16    Weed         61.6%  | Soil 33.2%, Maize 2.5%  || cap   0 ms  pre  15 ms  jpg   0 ms  inf  880 ms  total  896 ms  t=16896 ms
+#17    Weed         63.6%  | Soil 30.9%, Maize 2.3%  || cap   0 ms  pre  15 ms  jpg   0 ms  inf  880 ms  total  896 ms  t=17896 ms
+#18    Soil         51.9%  | Weed 42.2%, Maize 3.2%  || cap   0 ms  pre  15 ms  jpg   0 ms  inf  879 ms  total  895 ms  t=18895 ms
+#19    Weed         57.0%  | Soil 37.7%, Maize 2.3%  || cap   0 ms  pre  15 ms  jpg   0 ms  inf  880 ms  total  896 ms  t=19896 ms
+#20    Soil         49.8%  | Weed 45.0%, Maize 2.0%  || cap   0 ms  pre  15 ms  jpg   0 ms  inf  880 ms  total  896 ms  t=20896 ms

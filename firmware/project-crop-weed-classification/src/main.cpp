@@ -13,6 +13,10 @@
  * Saídas:
  *   - Serial Monitor (115200 baud): resultado, tempos e memória
  *   - Fase B: página web (web_server.cpp) com o quadro classificado e o top-3
+ *
+ * Modo sem web (-DNO_WEB, ambientes *_noweb no platformio.ini): para medir consumo.
+ *   Wi-Fi e Bluetooth nunca são ligados, não há servidor HTTP nem compressão JPEG,
+ *   e o LED de flash (GPIO4) fica preso em LOW. Saída só pelo Serial.
  */
 
 #include <Arduino.h>
@@ -27,6 +31,12 @@
 #include "tensorflow/lite/schema/schema_generated.h"
 
 #include "web_server.h"
+
+#if defined(NO_WEB)
+#include "esp_bt.h"
+#include "esp_wifi.h"
+#include "driver/gpio.h"
+#endif
 
 // Variante do modelo, escolhida pelo ambiente do PlatformIO (platformio.ini):
 //   esp32cam      -> misto: 1º bloco em float, resto int8 (F1 macro 0.717 no teste)
@@ -381,6 +391,16 @@ void setup() {
   pinMode(FLASH_LED_GPIO, OUTPUT);
   digitalWrite(FLASH_LED_GPIO, LOW);  // LED de flash desligado
 
+#if defined(NO_WEB)
+  // Rádios desligados: o Wi-Fi nunca é iniciado (esp_wifi_stop só garante) e o
+  // controlador BT é liberado. O LED de flash fica travado em LOW.
+  esp_wifi_stop();
+  esp_bt_controller_disable();
+  esp_bt_controller_mem_release(ESP_BT_MODE_BTDM);
+  gpio_hold_en(static_cast<gpio_num_t>(FLASH_LED_GPIO));
+  Serial.println("[modo] SEM WEB: Wi-Fi/BT desligados, sem JPEG, LED flash (GPIO4) em LOW");
+#endif
+
   if (!psramFound()) {
     fatal("PSRAM nao encontrada (Tools > PSRAM: Enabled)");
   }
@@ -388,10 +408,12 @@ void setup() {
 
   initCamera();
   initModel();
+#if !defined(NO_WEB)
   webBegin(FLASH_LED_GPIO);
+#endif
   printMemory("pronto");
 
-  Serial.println("\nSaida: top-3 classes | tempos de captura / pre-processamento / JPEG / inferencia\n");
+  Serial.println("\nSaida: top-3 classes | tempos de captura / pre-processamento / JPEG / inferencia / total\n");
 }
 
 void loop() {
@@ -412,10 +434,12 @@ void loop() {
   // JPEG do mesmo quadro para a página (o que o modelo viu). Precisa do fb.
   uint8_t* jpeg = nullptr;
   size_t jpegLen = 0;
+#if !defined(NO_WEB)
   if (!frame2jpg(fb, kJpegQuality, &jpeg, &jpegLen)) {
     jpeg = nullptr;
     jpegLen = 0;
   }
+#endif
   const int64_t t3 = esp_timer_get_time();
 
   if (kByteOrderDebugEvery > 0 && (++g_count % kByteOrderDebugEvery) == 0) {
@@ -463,11 +487,16 @@ void loop() {
     result.className[k] = kModelClassNames[top[k]];
     result.prob[k]      = probs[top[k]];
   }
+#if !defined(NO_WEB)
   webPublish(jpeg, jpegLen, result);  // a página passa a ser dona do jpeg
+#endif
+  const int totalMs = int((esp_timer_get_time() - t0) / 1000);
 
-  Serial.printf("%-11s %5.1f%%  | %s %.1f%%, %s %.1f%%  || cap %3d ms  pre %3d ms  jpg %3d ms  inf %4d ms\n",
+  Serial.printf("#%-5lu %-11s %5.1f%%  | %s %.1f%%, %s %.1f%%  || cap %3d ms  pre %3d ms  jpg %3d ms  inf %4d ms  total %4d ms  t=%lu ms\n",
+                (unsigned long)g_inferences,
                 result.className[0], 100.0f * result.prob[0],
                 result.className[1], 100.0f * result.prob[1],
                 result.className[2], 100.0f * result.prob[2],
-                result.captureMs, result.preprocessMs, result.jpegMs, result.inferenceMs);
+                result.captureMs, result.preprocessMs, result.jpegMs, result.inferenceMs,
+                totalMs, (unsigned long)millis());
 }

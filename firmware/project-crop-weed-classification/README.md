@@ -52,6 +52,31 @@ Requer **PlatformIO Core ≥ 6.2.0** (já atualizado nesta máquina).
 
 Uso de memória do build atual: Flash 1,12 MB de 3 MB (35,7 %), RAM estática 34 KB.
 
+## Ambientes (env) e modo sem web
+
+| env | modelo | web (Wi-Fi + página) |
+|---|---|---|
+| `esp32cam` | misto (1º bloco float + int8) | sim |
+| `esp32cam_int8` | 100% int8 | sim |
+| `esp32cam_80x60` | entrada 80x60, misto | sim |
+| `esp32cam_noweb` | misto | **não** |
+| `esp32cam_int8_noweb` | 100% int8 | **não** |
+| `esp32cam_80x60_noweb` | entrada 80x60, misto | **não** |
+
+Os ambientes `*_noweb` (flag `-DNO_WEB`) servem para **medir consumo**: Wi-Fi e
+Bluetooth não são ligados, não há servidor HTTP nem compressão JPEG
+(`web_server.cpp` nem é compilado) e o LED de flash (GPIO4) fica travado em LOW.
+O resultado sai só no Serial, com o tempo total de cada quadro:
+
+```
+[modo] SEM WEB: Wi-Fi/BT desligados, sem JPEG, LED flash (GPIO4) em LOW
+#12    Weed         87.3%  | Soil 8.1%, Maize 2.0%  || cap  12 ms  pre  45 ms  jpg   0 ms  inf  900 ms  total  960 ms  t=25310 ms
+```
+
+Para medir: grave o env `_noweb`, deixe estabilizar ~30 s e anote a corrente
+média na fonte. Para isolar a placa, meça com o adaptador USB-serial
+desconectado (ou só GND + TX ligados) e alimente pelo pino 5V.
+
 ## Saída esperada
 
 ```

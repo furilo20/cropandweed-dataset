@@ -1,0 +1,38 @@
+=== ESP32-CAM | classificador de culturas / ervas daninhas ===
+[modo] SEM WEB: Wi-Fi/BT desligados, sem JPEG, LED flash (GPIO4) em LOW
+[mem] inicio: heap interno livre 277 KB | PSRAM livre 4093 KB
+[cam] Camera OK (RGB565 320x240)
+[tflm] Modelo OK: misto (1o bloco float + int8) | 633144 bytes | 10 classes
+[tflm] Arena usada: 353 KB de 400 KB
+[mem] pronto: heap interno livre 237 KB | PSRAM livre 3393 KB
+
+Saida: top-3 classes | tempos de captura / pre-processamento / JPEG / inferencia / total
+[prof] tempo por tipo de operacao:
+[prof]   QUANTIZE             x3      18.0 ms    1.1%
+[prof]   MUL                  x1      16.3 ms    1.0%
+[prof]   ADD                  x11     57.4 ms    3.6%
+[prof]   DEQUANTIZE           x1      32.4 ms    2.1%
+[prof]   CONV_2D              x35   1094.7 ms   69.5%
+[prof]   DEPTHWISE_CONV_2D    x17    338.1 ms   21.5%
+[prof]   MEAN                 x1      15.9 ms    1.0%
+[prof]   FULLY_CONNECTED      x1       1.9 ms    0.1%
+#1     Weed         97.9%  | Sugar beet 1.5%, Maize 0.5%  || cap   0 ms  pre  27 ms  jpg   0 ms  inf 1575 ms  total 1637 ms  t=2637 ms
+#2     Weed         99.9%  | Sugar beet 0.0%, Soy 0.0%  || cap   0 ms  pre  26 ms  jpg   0 ms  inf 1575 ms  total 1602 ms  t=4250 ms
+#3     Weed         99.8%  | Sugar beet 0.1%, Maize 0.0%  || cap   0 ms  pre  27 ms  jpg   0 ms  inf 1574 ms  total 1602 ms  t=5865 ms
+#4     Weed         99.8%  | Sugar beet 0.1%, Soil 0.0%  || cap   0 ms  pre  27 ms  jpg   0 ms  inf 1574 ms  total 1601 ms  t=7478 ms
+#5     Weed         99.7%  | Sugar beet 0.1%, Soy 0.1%  || cap   0 ms  pre  26 ms  jpg   0 ms  inf 1564 ms  total 1591 ms  t=9081 ms
+#6     Weed         99.9%  | Sugar beet 0.1%, Soy 0.0%  || cap   0 ms  pre  25 ms  jpg   0 ms  inf 1565 ms  total 1591 ms  t=10684 ms
+#7     Weed         99.7%  | Soy 0.1%, Sugar beet 0.1%  || cap   0 ms  pre  25 ms  jpg   0 ms  inf 1565 ms  total 1590 ms  t=12287 ms
+#8     Weed         99.6%  | Soy 0.2%, Sugar beet 0.1%  || cap   0 ms  pre  24 ms  jpg   0 ms  inf 1565 ms  total 1590 ms  t=13889 ms
+#9     Weed         99.7%  | Sugar beet 0.1%, Soy 0.1%  || cap   0 ms  pre  24 ms  jpg   0 ms  inf 1566 ms  total 1590 ms  t=15492 ms
+#10    Weed         99.4%  | Sugar beet 0.2%, Maize 0.1%  || cap   0 ms  pre  23 ms  jpg   0 ms  inf 1566 ms  total 1590 ms  t=17094 ms
+#11    Weed         99.6%  | Soy 0.2%, Maize 0.1%  || cap   0 ms  pre  25 ms  jpg   0 ms  inf 1576 ms  total 1601 ms  t=18708 ms
+#12    Weed         99.6%  | Soy 0.1%, Maize 0.1%  || cap   0 ms  pre  26 ms  jpg   0 ms  inf 1574 ms  total 1602 ms  t=20322 ms
+#13    Weed         99.8%  | Maize 0.1%, Sugar beet 0.1%  || cap   0 ms  pre  26 ms  jpg   0 ms  inf 1575 ms  total 1602 ms  t=21936 ms
+#14    Weed         99.8%  | Maize 0.0%, Soy 0.0%  || cap   0 ms  pre  26 ms  jpg   0 ms  inf 1574 ms  total 1601 ms  t=23550 ms
+#15    Weed         99.5%  | Sugar beet 0.2%, Soy 0.1%  || cap   0 ms  pre  26 ms  jpg   0 ms  inf 1564 ms  total 1591 ms  t=25153 ms
+#16    Weed         99.4%  | Soy 0.2%, Sugar beet 0.2%  || cap   0 ms  pre  25 ms  jpg   0 ms  inf 1565 ms  total 1591 ms  t=26757 ms
+#17    Weed         99.5%  | Maize 0.2%, Sugar beet 0.2%  || cap   0 ms  pre  25 ms  jpg   0 ms  inf 1566 ms  total 1591 ms  t=28360 ms
+#18    Weed         99.7%  | Sugar beet 0.1%, Soy 0.1%  || cap   0 ms  pre  24 ms  jpg   0 ms  inf 1566 ms  total 1591 ms  t=29963 ms
+#19    Weed         99.8%  | Sugar beet 0.1%, Soy 0.1%  || cap   0 ms  pre  24 ms  jpg   0 ms  inf 1566 ms  total 1590 ms  t=31566 ms
+#20    Weed         99.5%  | Maize 0.3%, Soy 0.1%  || cap   0 ms  pre  23 ms  jpg   0 ms  inf 1567 ms  total 1591 ms  t=33169 ms
