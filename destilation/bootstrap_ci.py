@@ -10,10 +10,12 @@ p.ex. aluno com destilação − aluno sem destilação.
 
 As previsões de cada modelo ficam em cache em checkpoints_v2/predictions/.
 
-Uso:
-    python bootstrap_ci.py
+Uso (as variáveis de ambiente escolhem os checkpoints, como em config.py):
+    python bootstrap_ci.py                                    # 96x96, divisão original
+    set INPUT_VARIANT=80x60 & python bootstrap_ci.py          # 80x60
+    set SPLIT_VARIANT=strat & python bootstrap_ci.py          # divisão 70/15/15 por classe
 Saída:
-    checkpoints_v2/evaluation/bootstrap_ci.txt
+    <CHECKPOINTS>/evaluation/bootstrap_ci.txt
 """
 
 import os
@@ -26,19 +28,19 @@ import tensorflow as tf
 from tensorflow import keras
 from sklearn.metrics import accuracy_score, balanced_accuracy_score, f1_score
 
-from config import CHECKPOINTS, EVAL_DIR, TFLITE_DIR, TEACHER_CKPT, STUDENT_CKPT, NUM_CLASSES
+from config import CHECKPOINTS, EVAL_DIR, TFLITE_DIR, TEACHER_CKPT, STUDENT_CKPT, NUM_CLASSES, MODEL_SUFFIX
 from dataset import load_crop_index, _load, _resize_eval
 
 N_BOOT  = 2000
 SEED    = 0
 PRED_DIR = os.path.join(CHECKPOINTS, "predictions")
 
-# nome -> (tipo, caminho)
+# nome -> (tipo, caminho); modelos ausentes (p.ex. int8 puro no 80x60) são pulados
 MODELS = {
     "teacher":          ("keras",  os.path.join(TEACHER_CKPT, "teacher_final.keras")),
     "student_kd_fp32":  ("keras",  os.path.join(STUDENT_CKPT, "student_final.keras")),
     "student_nokd_fp32": ("keras", os.path.join(STUDENT_CKPT + "_nokd", "student_final.keras")),
-    "student_kd_mixed": ("tflite", os.path.join(TFLITE_DIR, "student_int8.tflite")),
+    "student_kd_mixed": ("tflite", os.path.join(TFLITE_DIR, f"student_int8{MODEL_SUFFIX}.tflite")),
     "student_kd_int8":  ("tflite", os.path.join(TFLITE_DIR, "student_int8_puro.tflite")),
 }
 # diferenças pareadas (a − b) a reportar
@@ -140,13 +142,13 @@ def main():
         lines.append(f"{n:<20} " + " ".join(f"{c:>22}" for c in cells))
 
     lines += ["", "Diferenças pareadas (a − b), IC 95% e fração de reamostragens com a ≤ b:",
-              f"{'a − b':<42} {'Δ Accuracy':>24} {'Δ F1 macro':>24}"]
+              f"{'a − b':<42} {'Δ Accuracy':>24} {'Δ Acc. balanceada':>24} {'Δ F1 macro':>24}"]
     for a, b in PAIRS:
         if a not in boot or b not in boot:
             continue
         d = boot[a] - boot[b]
         cells = []
-        for k in (0, 2):
+        for k in (0, 1, 2):
             lo, hi = np.percentile(d[:, k], [2.5, 97.5])
             frac = np.mean(d[:, k] <= 0)
             cells.append(f"{point[a][k]-point[b][k]:+.3f} [{lo:+.3f},{hi:+.3f}] p={frac:.3f}")
